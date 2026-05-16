@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Expense Tracker</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-100 min-h-screen flex justify-center items-center p-5">
+
+  <div class="bg-white shadow-xl rounded-2xl p-6 w-full max-w-2xl">
+
+    <h1 class="text-3xl font-bold text-center text-blue-600 mb-6">
+      Expense Tracker
+    </h1>
+
+    <!-- Balance -->
+    <div class="bg-blue-100 rounded-xl p-4 text-center mb-6">
+      <h2 class="text-lg font-semibold">Total Balance</h2>
+      <p id="balance" class="text-3xl font-bold text-blue-700">৳0</p>
+    </div>
+
+    <!-- Income & Expense -->
+    <div class="grid grid-cols-2 gap-4 mb-6">
+
+      <div class="bg-green-100 p-4 rounded-xl text-center">
+        <h3 class="font-semibold text-green-700">Income</h3>
+        <p id="income" class="text-2xl font-bold">৳0</p>
+      </div>
+
+      <div class="bg-red-100 p-4 rounded-xl text-center">
+        <h3 class="font-semibold text-red-700">Expense</h3>
+        <p id="expense" class="text-2xl font-bold">৳0</p>
+      </div>
+
+    </div>
+
+    <!-- Form -->
+    <form id="transactionForm" class="space-y-4 mb-6">
+
+      <input
+        type="text"
+        id="text"
+        placeholder="Enter description"
+        class="w-full border p-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
+        required
+      />
+
+      <input
+        type="number"
+        id="amount"
+        placeholder="Enter amount"
+        class="w-full border p-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
+        required
+      />
+
+      <select
+        id="type"
+        class="w-full border p-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
+      >
+        <option value="income">Income</option>
+        <option value="expense">Expense</option>
+      </select>
+
+      <button
+        type="submit"
+        class="w-full bg-blue-600 text-white py-3 rounded-lg hover:bg-blue-700 transition"
+      >
+        Add Transaction
+      </button>
+
+    </form>
+
+    <!-- Transaction History -->
+    <div>
+      <h2 class="text-xl font-bold mb-4">Transaction History</h2>
+
+      <ul id="transactionList" class="space-y-3"></ul>
+    </div>
+
+  </div>
+
+  <script>
+
+    const form = document.getElementById("transactionForm");
+    const text = document.getElementById("text");
+    const amount = document.getElementById("amount");
+    const type = document.getElementById("type");
+
+    const balance = document.getElementById("balance");
+    const income = document.getElementById("income");
+    const expense = document.getElementById("expense");
+
+    const transactionList = document.getElementById("transactionList");
+
+    let transactions = JSON.parse(localStorage.getItem("transactions")) || [];
+
+    // Save to local storage
+    function saveTransactions() {
+      localStorage.setItem("transactions", JSON.stringify(transactions));
+    }
+
+    // Update UI
+    function updateUI() {
+
+      transactionList.innerHTML = "";
+
+      let totalIncome = 0;
+      let totalExpense = 0;
+
+      transactions.forEach((transaction, index) => {
+
+        if(transaction.type === "income") {
+          totalIncome += transaction.amount;
+        } else {
+          totalExpense += transaction.amount;
+        }
+
+        const li = document.createElement("li");
+
+        li.className =
+          `flex justify-between items-center p-4 rounded-xl shadow-sm ${
+            transaction.type === "income"
+              ? "bg-green-50 border-l-4 border-green-500"
+              : "bg-red-50 border-l-4 border-red-500"
+          }`;
+
+        li.innerHTML = `
+          <div>
+            <h3 class="font-bold">${transaction.text}</h3>
+
+            <p class="text-sm text-gray-500">
+              ${transaction.date}
+            </p>
+
+            <p class="font-semibold mt-1">
+              ৳${transaction.amount}
+            </p>
+          </div>
+
+          <div class="flex gap-2">
+
+            <button
+              onclick="editTransaction(${index})"
+              class="bg-yellow-400 text-white px-3 py-1 rounded-lg hover:bg-yellow-500"
+            >
+              Edit
+            </button>
+
+            <button
+              onclick="deleteTransaction(${index})"
+              class="bg-red-500 text-white px-3 py-1 rounded-lg hover:bg-red-600"
+            >
+              Delete
+            </button>
+
+          </div>
+        `;
+
+        transactionList.appendChild(li);
+
+      });
+
+      balance.innerText = `৳${totalIncome - totalExpense}`;
+      income.innerText = `৳${totalIncome}`;
+      expense.innerText = `৳${totalExpense}`;
+
+      saveTransactions();
+    }
+
+    // Add transaction
+    form.addEventListener("submit", (e) => {
+
+      e.preventDefault();
+
+      const transaction = {
+        text: text.value,
+        amount: +amount.value,
+        type: type.value,
+        date: new Date().toLocaleString()
+      };
+
+      transactions.push(transaction);
+
+      updateUI();
+
+      form.reset();
+    });
+
+    // Delete transaction
+    function deleteTransaction(index) {
+
+      transactions.splice(index, 1);
+
+      updateUI();
+    }
+
+    // Edit transaction
+    function editTransaction(index) {
+
+      const transaction = transactions[index];
+
+      text.value = transaction.text;
+      amount.value = transaction.amount;
+      type.value = transaction.type;
+
+      transactions.splice(index, 1);
+
+      updateUI();
+    }
+
+    updateUI();
+
+  </script>
+
+</body>
+</html>
